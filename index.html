@@ -135,15 +135,16 @@
   <div class="cc rv">
     <div class="cc-l"><p class="eyebrow lt"><i></i>Retailers &amp; wholesale buyers</p><h2>Need Mali<br>in <em>bulk?</em></h2><p class="lead lt">Talk to our team about bulk orders, distribution and business enquiries. Tell us what you need and we’ll get back to you.</p>
       <a class="mail" id="mailLink" href="mailto:hello@mali.example">hello@mali.example <b></b></a></div>
-    <form id="form" novalidate>
-      <div class="f2"><label class="fl"><input name="name" placeholder=" " required autocomplete="name"><span>Your name</span><em class="er">Please enter your name</em></label>
-      <label class="fl"><input name="email" type="email" placeholder=" " required autocomplete="email"><span>Email</span><em class="er">Enter a valid email</em></label></div>
-      <label class="fl"><input name="biz" placeholder=" " autocomplete="organization"><span>Business / shop name</span></label>
-      <fieldset><legend>I’m interested in</legend><div class="chips"><label><input type="checkbox" name="p" value="Mali Soap" checked><span>Mali Soap</span></label><label><input type="checkbox" name="p" value="Detergent Powder"><span>Detergent Powder</span></label><label><input type="checkbox" name="p" value="Liquid Detergent"><span>Liquid Detergent</span></label></div></fieldset>
-      <label class="rg">Approx. quantity <b id="qv">1,000 pcs</b><input type="range" name="qty" min="100" max="10000" step="100" value="1000" id="qty"></label>
-      <label class="fl"><textarea name="msg" rows="3" placeholder=" "></textarea><span>Message (optional)</span></label>
+    <form id="form" action="https://forminit.com/f/ohv6xg9kkqs" method="POST" novalidate>
+      <input type="hidden" name="fi-text-enquiry-type" value="Bulk enquiry">
+      <div class="f2"><label class="fl"><input name="fi-sender-fullName" placeholder=" " required autocomplete="name"><span>Your name</span><em class="er">Please enter your name</em></label>
+      <label class="fl"><input name="fi-sender-email" type="email" placeholder=" " required autocomplete="email"><span>Email</span><em class="er">Enter a valid email</em></label></div>
+      <label class="fl"><input name="fi-sender-company" placeholder=" " autocomplete="organization"><span>Business / shop name</span></label>
+      <fieldset><legend>I’m interested in</legend><div class="chips"><label><input type="checkbox" name="fi-checkbox-products" value="Mali Soap" checked><span>Mali Soap</span></label><label><input type="checkbox" name="fi-checkbox-products" value="Detergent Powder"><span>Detergent Powder</span></label><label><input type="checkbox" name="fi-checkbox-products" value="Liquid Detergent"><span>Liquid Detergent</span></label></div></fieldset>
+      <label class="rg">Approx. quantity <b id="qv">1,000 pcs</b><input type="range" name="fi-number-quantity" min="100" max="10000" step="100" value="1000" id="qty"></label>
+      <label class="fl"><textarea name="fi-text-message" rows="3" placeholder=" "></textarea><span>Message (optional)</span></label>
       <button class="btn btn-light" type="submit"><span>Send enquiry</span><b></b></button>
-      <p class="ok" id="ok" hidden>Your email app has opened with your enquiry ready to send. Thank you!</p>
+      <p class="ok" id="ok" aria-live="polite" role="status" hidden>Your enquiry has been sent successfully. Thank you! We’ll get back to you soon.</p>
     </form>
   </div>
 </section>
@@ -160,6 +161,7 @@
   <div class="ft-bot"><small>© <span id="yr"></span> Mali Pure Care. All rights reserved.</small><a class="totop" href="#top"><span>Back to top</span><b></b></a></div>
 </footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://forminit.com/sdk/v1/forminit.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

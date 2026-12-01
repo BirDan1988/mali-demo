@@ -44,10 +44,43 @@ if(fine){hero.onmousemove=e=>{const r=hero.getBoundingClientRect();hero.style.se
 if(!calm)for(let i=0;i<14;i++){const b=document.createElement("span"),big=i%5===0,s=big?40+Math.random()*30:8+Math.random()*26;b.className="bub";b.style.cssText=`width:${s}px;height:${s}px;left:${5+Math.random()*90}%;bottom:-80px;animation-duration:${(big?14:8)+Math.random()*9}s;animation-delay:${-Math.random()*14}s;${big?"filter:blur(2.5px);opacity:.8":""}`;stage.appendChild(b)}
 /* ---------- collection: shade preview, enquiry shortcut, launch updates ---------- */
 $$("#featCard .sw").forEach(b=>b.onclick=()=>{$$("#featCard .sw").forEach(x=>x.classList.toggle("on",x===b));$("#featCard").dataset.theme=b.dataset.t});
-$$("[data-prod]").forEach(a=>a.addEventListener("click",()=>{$$("input[name=p]").forEach(c=>c.checked=c.value===a.dataset.prod)}));
-$$("form[data-notify]").forEach(f=>f.onsubmit=e=>{e.preventDefault();const i=$("input",f),p=f.dataset.notify;if(!okEmail(i.value)){i.focus();return toast("Please enter a valid email address.")}
- try{const l=JSON.parse(localStorage.getItem("mali_notify")||"[]");l.push({p,e:i.value,t:Date.now()});localStorage.setItem("mali_notify",JSON.stringify(l))}catch(_){}
- mail("Launch updates: "+p,`Please keep me updated at ${i.value} about: ${p}.`);i.value="";toast(`Thanks! We’ll keep you posted.`)});
+$$("[data-prod]").forEach(a=>a.addEventListener("click",()=>{$$('input[name="fi-checkbox-products"]').forEach(c=>c.checked=c.value===a.dataset.prod)}));
+$$("form[data-notify]").forEach(f=>f.addEventListener("submit", async e=>{
+  e.preventDefault();
+  const input=$("input[type=\"email\"]",f);
+  const button=$("button[type=\"submit\"],button:not([type])",f);
+  const product=f.dataset.notify || "Mali launch updates";
+  if(!input || !okEmail(input.value)){
+    input?.focus();
+    toast("Please enter a valid email address.");
+    return;
+  }
+  if(typeof window.Forminit !== "function"){
+    toast("The enquiry service could not load. Please refresh and try again.");
+    return;
+  }
+  const previousDisabled=button?.disabled ?? false;
+  if(button) button.disabled=true;
+  try{
+    const formData=new FormData();
+    formData.append("fi-sender-email",input.value.trim());
+    formData.append("fi-text-enquiry-type","Product launch notification");
+    formData.append("fi-text-product",product);
+    const {data,error}=await new window.Forminit().submit(FORM_ID,formData);
+    if(error){
+      console.error("Forminit launch-update error:",error);
+      toast(error.message || "We could not save your request. Please try again.");
+      return;
+    }
+    input.value="";
+    toast("Thank you! Your launch-update request has been received.");
+  }catch(error){
+    console.error("Forminit launch-update network error:",error);
+    toast("Something went wrong. Please check your connection and try again.");
+  }finally{
+    if(button) button.disabled=previousDisabled;
+  }
+}));
 /* ---------- why: sticky chapters ---------- */
 const steps=$$(".step"),icons=$$(".ic"),cnt=$("#cnt");
 const so=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const i=+e.target.dataset.i;steps.forEach((s,k)=>s.classList.toggle("on",k===i));icons.forEach((s,k)=>s.classList.toggle("on",k===i));cnt.textContent="0"+(i+1)}),{rootMargin:"-45% 0px -45% 0px"});
@@ -55,14 +88,81 @@ steps.forEach(s=>so.observe(s));
 /* ---------- ritual accordion ---------- */
 const rps=$$(".rp"),act=p=>rps.forEach(x=>x.classList.toggle("on",x===p));
 rps.forEach(p=>{p.onclick=()=>act(p);p.onfocus=()=>act(p);if(fine)p.onmouseenter=()=>innerWidth>1000&&act(p);p.onkeydown=e=>(e.key==="Enter"||e.key===" ")&&(e.preventDefault(),act(p))});
-/* ---------- enquiry form ---------- */
-const qty=$("#qty"),qv=$("#qv"),upd=()=>{qv.textContent=(+qty.value).toLocaleString("en-IN")+(qty.value==10000?"+":"")+" pcs";qty.style.setProperty("--p",(qty.value-100)/99+"%")};qty.oninput=upd;upd();
-$("#form").onsubmit=e=>{e.preventDefault();const f=e.target,d=new FormData(f);let ok=true;
- [["name",v=>v.trim().length>1],["email",okEmail]].forEach(([k,t])=>{const g=t(d.get(k)||"");f[k].parentNode.classList.toggle("bad",!g);if(!g){ok=false}});
- if(!ok)return toast("Please check the highlighted fields.");
- const prods=d.getAll("p").join(", ")||"General enquiry";
- mail("Mali enquiry — "+prods,`Name: ${d.get("name")}\nEmail: ${d.get("email")}\nBusiness: ${d.get("biz")||"-"}\nInterested in: ${prods}\nApprox. quantity: ${qv.textContent}\n\n${d.get("msg")||""}`);
- $("#ok").hidden=false;toast("Enquiry ready to send.");f.reset();upd()};
-$$("#form input").forEach(i=>i.addEventListener("input",()=>i.parentNode.classList.remove("bad")));
+/* ---------- enquiry form: Forminit ---------- */
+const FORM_ID = "ohv6xg9kkqs";
+const qty = $("#qty");
+const qv = $("#qv");
+const enquiryForm = $("#form");
+const enquiryStatus = $("#ok");
+const submitButton = enquiryForm.querySelector('button[type="submit"]');
+const submitButtonLabel = submitButton.querySelector("span");
+const defaultSubmitLabel = submitButtonLabel.textContent;
+
+const upd = () => {
+  qv.textContent = (+qty.value).toLocaleString("en-IN") + (qty.value == 10000 ? "+" : "") + " pcs";
+  qty.style.setProperty("--p", (qty.value - 100) / 99 + "%");
+};
+qty.addEventListener("input", upd);
+upd();
+
+enquiryForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const nameInput = enquiryForm.querySelector('[name="fi-sender-fullName"]');
+  const emailInput = enquiryForm.querySelector('[name="fi-sender-email"]');
+  const nameValid = nameInput.value.trim().length > 1;
+  const emailValid = okEmail(emailInput.value);
+
+  nameInput.parentNode.classList.toggle("bad", !nameValid);
+  emailInput.parentNode.classList.toggle("bad", !emailValid);
+
+  if (!nameValid || !emailValid) {
+    toast("Please check your name and email address.");
+    (!nameValid ? nameInput : emailInput).focus();
+    return;
+  }
+
+  if (typeof window.Forminit !== "function") {
+    toast("The enquiry service could not load. Please refresh and try again.");
+    return;
+  }
+
+  const formData = new FormData(enquiryForm);
+  // Store the slider value as a numeric quantity (e.g. 1000), not the display label.
+  formData.set("fi-number-quantity", String(Number(qty.value)));
+
+  submitButton.disabled = true;
+  submitButton.setAttribute("aria-busy", "true");
+  submitButtonLabel.textContent = "Sending...";
+  enquiryStatus.hidden = true;
+
+  try {
+    const forminit = new window.Forminit();
+    const { data, error } = await forminit.submit(FORM_ID, formData);
+
+    if (error) {
+      console.error("Forminit submission error:", error);
+      toast(error.message || "We could not send your enquiry. Please try again.");
+      return;
+    }
+
+    enquiryStatus.textContent = "Your enquiry has been sent successfully. Thank you! We’ll get back to you soon.";
+    enquiryStatus.hidden = false;
+    toast("Thank you! Your MALI enquiry has been received.");
+    enquiryForm.reset();
+    upd();
+  } catch (error) {
+    console.error("Forminit network error:", error);
+    toast("Something went wrong while sending. Please check your connection and try again.");
+  } finally {
+    submitButton.disabled = false;
+    submitButton.removeAttribute("aria-busy");
+    submitButtonLabel.textContent = defaultSubmitLabel;
+  }
+});
+
+$$("#form input").forEach(input => input.addEventListener("input", () => {
+  input.parentNode.classList.remove("bad");
+}));
 /* magnetic buttons */
 if(fine&&!calm)$$(".mag").forEach(m=>{m.onmousemove=e=>{const r=m.getBoundingClientRect();m.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.15}px,${(e.clientY-r.top-r.height/2)*.25}px)`};m.onmouseleave=()=>m.style.transform=""});
